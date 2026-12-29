@@ -129,6 +129,7 @@ section { margin-bottom: 80px; }
 .head .no { font: .65rem/1 var(--mono); letter-spacing: .12em; color: var(--tone-2); min-width: 28px; margin-right: 14px; }
 .head h2 { margin-right: 18px; }
 .head .count { font: .68rem/1.4 var(--mono); color: var(--ink-2); letter-spacing: .03em; }
+.head .cites::before { content: "\00a0·\00a0"; }
 .head .aside { margin-left: auto; font: .68rem/1.4 var(--mono); color: var(--ink-3); letter-spacing: .03em; }
 h2 { font-family: var(--serif); font-weight: 700; font-size: 1.65rem; line-height: 1.3; margin: 0; color: var(--tone); }
 .sub { font: .65rem/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); margin: 0 0 2px; }
@@ -383,7 +384,8 @@ footer { border-top: 1px solid var(--rule); }
       <span class="no">03</span>
       <h2><span lang="ko">논문</span><span lang="en">Publications</span></h2>
       <span class="count"><span lang="ko">주저자 : 5 · 공저자 : 4</span><span lang="en">First author : 5 · Co-author : 4</span></span>
-      <span class="aside"><span lang="ko"><sup class="corr">*</sup>교신저자 · IF와 상위 %는 JCR 2026 기준(가장 높은 분야)</span><span lang="en"><sup class="corr">*</sup>Corresponding author · IF and top % per JCR 2026 (best category)</span></span>
+      <span class="count cites" id="cite-total" hidden></span>
+      <span class="aside"><span lang="ko"><sup class="corr">*</sup>교신저자 · IF와 상위 %는 JCR 2026 기준(가장 높은 분야) · 인용 수는 Crossref 기준</span><span lang="en"><sup class="corr">*</sup>Corresponding author · IF and top % per JCR 2026 (best category) · citations per Crossref</span></span>
     </div>
 
     <p class="pub-year">2027</p>
@@ -808,6 +810,38 @@ footer { border-top: 1px solid var(--rule); }
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
   if (location.hash) history.replaceState(null, '', location.pathname + location.search);
   window.scrollTo(0, 0);
+})();
+</script>
+<script>
+// 인용 수: Crossref 의 is-referenced-by-count 를 한 번에 읽어 논문마다 배지와 합계를 그린다. 하루에 한 번만 새로 읽는다.
+(function () {
+  var SEED = {"10.1016/j.psep.2026.110097":0,"10.1016/j.buildenv.2026.115628":1,"10.1016/j.aquaeng.2026.102847":0,"10.1016/j.csite.2026.108703":1,"10.1109/access.2026.3710824":1,"10.1109/access.2026.3704294":1,"10.1016/j.ijepes.2025.111050":6,"10.1016/j.aquaculture.2025.742303":16};  // 2026-12-29 값. 새로 읽지 못할 때만 쓰인다.
+  var KEY = 'cites-v2', DAY = 864e5, cache = { t: 0, n: {} };
+  try { var c = JSON.parse(localStorage.getItem(KEY) || 'null'); if (c && c.n) cache = c; } catch (e) {}
+  var arts = [].slice.call(document.querySelectorAll('#publications article.pub')).map(function (a) {
+    var l = a.querySelector('a.doi'); return l ? { a: a, doi: l.getAttribute('href').replace('https://doi.org/', '').toLowerCase() } : null;
+  }).filter(Boolean);
+  function count(doi) { return isFinite(cache.n[doi]) ? cache.n[doi] : SEED[doi]; }
+  function draw() {
+    var total = 0;
+    arts.forEach(function (x) {
+      var n = count(x.doi); if (!(n > 0)) return; total += n;
+      var b = x.a.querySelector('.badge.cite'), meta = x.a.querySelector('.pub-meta');
+      if (!b) { b = document.createElement('span'); b.className = 'badge if cite'; meta.insertBefore(b, meta.querySelector('.pub-src')); }
+      b.innerHTML = '<span lang="ko">인용 ' + n + '</span><span lang="en">Cited ' + n + '</span>';
+    });
+    var t = document.getElementById('cite-total');
+    if (t && total > 0) { t.innerHTML = '<span lang="ko">인용 : ' + total + '</span><span lang="en">Citations : ' + total + '</span>'; t.hidden = false; }
+  }
+  draw();
+  if (!arts.length || !window.fetch || Date.now() - cache.t < DAY) return;
+  var url = 'https://api.crossref.org/works?rows=100&select=DOI,is-referenced-by-count&filter=' + arts.map(function (x) { return 'doi:' + x.doi; }).join(',');
+  fetch(url).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+    var items = j && j.message && j.message.items; if (!items || !items.length) return;
+    var n = {}; items.forEach(function (w) { if (w.DOI && isFinite(w['is-referenced-by-count'])) n[w.DOI.toLowerCase()] = w['is-referenced-by-count']; });
+    cache = { t: Date.now(), n: n }; try { localStorage.setItem(KEY, JSON.stringify(cache)); } catch (e) {}
+    draw();
+  }).catch(function () {});
 })();
 </script>
 </body>
