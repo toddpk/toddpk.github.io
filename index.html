@@ -385,7 +385,7 @@ footer { border-top: 1px solid var(--rule); }
       <h2><span lang="ko">논문</span><span lang="en">Publications</span></h2>
       <span class="count"><span lang="ko">주저자 : 5 · 공저자 : 4</span><span lang="en">First author : 5 · Co-author : 4</span></span>
       <span class="count cites" id="cite-total" hidden></span>
-      <span class="aside"><span lang="ko"><sup class="corr">*</sup>교신저자 · IF와 상위 %는 JCR 2026 기준(가장 높은 분야) · 인용 수는 Crossref 기준</span><span lang="en"><sup class="corr">*</sup>Corresponding author · IF and top % per JCR 2026 (best category) · citations per Crossref</span></span>
+      <span class="aside"><span lang="ko"><sup class="corr">*</sup>교신저자 · IF·JCR 백분위는 2026년 JCR 기준 · Cit.는 Crossref 인용 수</span><span lang="en"><sup class="corr">*</sup>Corresponding author · IF and JCR percentile per JCR 2026 · Cit. = citations (Crossref)</span></span>
     </div>
 
     <p class="pub-year">2027</p>
@@ -828,10 +828,10 @@ footer { border-top: 1px solid var(--rule); }
       var n = count(x.doi); if (!(n > 0)) return; total += n;
       var b = x.a.querySelector('.badge.cite'), meta = x.a.querySelector('.pub-meta');
       if (!b) { b = document.createElement('span'); b.className = 'badge if cite'; meta.insertBefore(b, meta.querySelector('.pub-src')); }
-      b.innerHTML = '<span lang="ko">인용 ' + n + '</span><span lang="en">Cited ' + n + '</span>';
+      b.textContent = 'Cit. ' + n;
     });
     var t = document.getElementById('cite-total');
-    if (t && total > 0) { t.innerHTML = '<span lang="ko">인용 : ' + total + '</span><span lang="en">Citations : ' + total + '</span>'; t.hidden = false; }
+    if (t && total > 0) { t.textContent = 'Cit. : ' + total; t.hidden = false; }
   }
   draw();
   if (!arts.length || !window.fetch || Date.now() - cache.t < DAY) return;
